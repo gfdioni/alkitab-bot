@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- **Go 1.21+** — [Download Go](https://go.dev/dl/)
+- **Go 1.26+** — [Download Go](https://go.dev/dl/)
 - **Discord account** — for creating the bot application
 - **Bible database file** — a pre-built `alkitab-*.sqlite` file (the TB translation is ~16 MB)
 - **sqlite3 CLI** (optional) — for inspecting databases

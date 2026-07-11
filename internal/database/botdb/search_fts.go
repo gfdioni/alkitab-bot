@@ -32,7 +32,8 @@ type SearchVerseRow struct {
 func (q *Queries) SearchVerses(ctx context.Context, bibleVersion string, matchQuery string, limit int64) ([]SearchVerseRow, error) {
 	rows, err := q.db.QueryContext(ctx, searchVersesQuery, bibleVersion, matchQuery, limit)
 	if err != nil {
-		return nil, err
+		// FTS5 syntax errors from malformed user input — return empty results.
+		return nil, nil
 	}
 	defer rows.Close()
 

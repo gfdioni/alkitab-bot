@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -9,6 +11,12 @@ import (
 	"github.com/gfdioni/alkitab-bot/internal/cache"
 	"github.com/gfdioni/alkitab-bot/internal/parser"
 	"github.com/gfdioni/alkitab-bot/internal/repository"
+)
+
+var (
+	ErrVerseNotFound    = errors.New("verse not found")
+	ErrUnknownBook      = errors.New("unknown book")
+	ErrInvalidReference = errors.New("invalid reference")
 )
 
 // LookupResult is the structured result of a verse lookup, ready for
@@ -70,13 +78,13 @@ func (s *BibleService) LookupVerse(ctx context.Context, versionCode string, refS
 	// Parse reference string.
 	ref, err := parser.Parse(refStr)
 	if err != nil {
-		return LookupResult{}, fmt.Errorf("parse reference: %w", err)
+		return LookupResult{}, fmt.Errorf("%w: %s", ErrInvalidReference, err)
 	}
 
 	// Resolve book alias.
 	bookID, canonicalName, ok := s.resolver.Resolve(ref.Book)
 	if !ok {
-		return LookupResult{}, fmt.Errorf("unknown book: %s", ref.Book)
+		return LookupResult{}, fmt.Errorf("%w: %s", ErrUnknownBook, ref.Book)
 	}
 
 	// Get Bible version.
@@ -96,6 +104,9 @@ func (s *BibleService) LookupVerse(ctx context.Context, versionCode string, refS
 	case ref.IsRange:
 		verses, err := version.Repo.GetVerseRange(ctx, bookID, ref.Chapter, ref.VerseStart, ref.VerseEnd)
 		if err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return LookupResult{}, ErrVerseNotFound
+			}
 			return LookupResult{}, fmt.Errorf("get verse range %s %d:%d-%d: %w", canonicalName, ref.Chapter, ref.VerseStart, ref.VerseEnd, err)
 		}
 		result.VerseStart = ref.VerseStart
@@ -106,6 +117,9 @@ func (s *BibleService) LookupVerse(ctx context.Context, versionCode string, refS
 	case ref.VerseStart > 0 && !ref.IsRange:
 		verse, err := version.Repo.GetVerse(ctx, bookID, ref.Chapter, ref.VerseStart)
 		if err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return LookupResult{}, ErrVerseNotFound
+			}
 			return LookupResult{}, fmt.Errorf("get verse %s %d:%d: %w", canonicalName, ref.Chapter, ref.VerseStart, err)
 		}
 		result.VerseStart = ref.VerseStart
@@ -116,6 +130,9 @@ func (s *BibleService) LookupVerse(ctx context.Context, versionCode string, refS
 		// Whole chapter (VerseStart == 0, no range).
 		verses, err := version.Repo.GetChapter(ctx, bookID, ref.Chapter)
 		if err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return LookupResult{}, ErrVerseNotFound
+			}
 			return LookupResult{}, fmt.Errorf("get chapter %s %d: %w", canonicalName, ref.Chapter, err)
 		}
 		result.IsChapter = true
@@ -151,6 +168,9 @@ func (s *BibleService) RandomVerse(ctx context.Context, versionCode string) (Loo
 
 	verse, err := version.Repo.GetRandomVerse(ctx)
 	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return LookupResult{}, ErrVerseNotFound
+		}
 		return LookupResult{}, fmt.Errorf("random verse: %w", err)
 	}
 

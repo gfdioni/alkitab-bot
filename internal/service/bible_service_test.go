@@ -597,14 +597,6 @@ func BenchmarkSearch(b *testing.B) {
 	}
 }
 
-// benchTB is a *testing.T-compatible adapter for benchmarks.
-type benchTB struct {
-	*testing.B
-}
-
-func (b *benchTB) Cleanup(f func()) {}
-func (b *benchTB) Helper()           {}
-
 func newBenchService(b *testing.B) (*BibleService, repository.BibleRepository, repository.BotRepository, string) {
 	b.Helper()
 

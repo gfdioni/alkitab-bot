@@ -66,13 +66,17 @@ func (b *Bot) Start(ctx context.Context) error {
 	}
 	b.logger.Info("global slash commands registered", "count", len(commands))
 
-	return nil
+	// Block until SIGINT/SIGTERM cancels the context.
+	<-ctx.Done()
+	b.logger.Info("shutdown signal received", slog.String("reason", ctx.Err().Error()))
+	return ctx.Err()
 }
 
 // Close disconnects the gateway gracefully.
 // ponytail: disgo's bot.Client.Close has no return value — nothing to
 // propagate. If the gateway ever fails to disconnect, disgo logs internally.
 func (b *Bot) Close(ctx context.Context) error {
+	b.logger.Info("discord bot shutting down")
 	b.client.Close(ctx)
 	b.logger.Info("discord bot disconnected")
 	return nil

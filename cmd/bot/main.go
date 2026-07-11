@@ -13,7 +13,7 @@
 //  9. Create the Bible service (orchestrates parse → resolve → lookup).
 // 10. Populate the FTS search index for every installed Bible version.
 // 11. Create and start the Discord bot.
-// 12. Block on SIGINT/SIGTERM, then shut down gracefully.
+// 12. Wait for SIGINT/SIGTERM, cancel context, then shut down gracefully.
 //
 // All startup steps are logged at info level. Fatal errors exit(1).
 package main
@@ -25,6 +25,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/gfdioni/alkitab-bot/internal/cache"
 	"github.com/gfdioni/alkitab-bot/internal/config"
@@ -134,7 +135,7 @@ func main() {
 		os.Exit(1)
 	}
 	defer func() {
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5_000_000_000) // 5s
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		if err := discordBot.Close(shutdownCtx); err != nil {
 			logger.Error("closing discord bot", "error", err)
@@ -142,14 +143,26 @@ func main() {
 	}()
 	logger.Info("discord bot created")
 
-	// 12. Set up graceful shutdown and start.
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
+	// 12. Set up graceful shutdown.
+	ctx, cancel := context.WithCancel(context.Background())
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
 
+	go func() {
+		sig := <-sigCh
+		logger.Info("received shutdown signal", slog.String("signal", sig.String()))
+		cancel()
+	}()
+	defer func() {
+		signal.Stop(sigCh)
+		cancel()
+	}()
+
+	// 13. Start bot (blocks until context cancelled).
 	if err := discordBot.Start(ctx); err != nil && !errors.Is(err, context.Canceled) {
 		logger.Error("discord bot exited with error", "error", err)
 		os.Exit(1)
 	}
 
-	logger.Info("bot stopped")
+	logger.Info("shutdown complete")
 }
