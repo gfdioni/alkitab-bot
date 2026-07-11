@@ -1,0 +1,28 @@
+# Compiled binaries and executables
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+bin/
+out/
+
+# Test artifacts and coverage profiles
+*.test
+*.out
+coverage.*
+*.coverprofile
+profile.cov
+
+# Go workspace files (local development only)
+go.work
+go.work.sum
+
+# Dependency directories
+# Un-comment if you use vendoring and do NOT want to commit the vendor folder
+# vendor/
+
+# Environment files containing secrets
+.env
+.env.*
+data/*

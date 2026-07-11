@@ -2,9 +2,11 @@ package command
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
+	"time"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/events"
@@ -101,6 +103,20 @@ func searchContent(results []repository.SearchResult, query, version string, boo
 	return
 }
 
+// userErrorMessage maps service errors to user-friendly Discord messages.
+func userErrorMessage(err error) string {
+	switch {
+	case errors.Is(err, service.ErrVerseNotFound):
+		return "Verse not found. Check the reference and try again."
+	case errors.Is(err, service.ErrUnknownBook):
+		return "Unknown book name. Use `/help` for supported abbreviations."
+	case errors.Is(err, service.ErrInvalidReference):
+		return "Invalid reference format. Example: `Yoh 3:16` or `Mazmur 23`."
+	default:
+		return "An error occurred. Please try again."
+	}
+}
+
 // errorContent returns the title and description for an error embed.
 func errorContent(msg string) (title, description string) {
 	return "❌ Error", msg
@@ -115,11 +131,12 @@ func (h *Handler) handleVerse(event *events.ApplicationCommandInteractionCreate)
 	refStr := data.String("reference")
 	version := resolveVersion(data, h.defaultBible)
 
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
 	result, err := h.svc.LookupVerse(ctx, version, refStr)
 	if err != nil {
 		h.logger.Warn("verse lookup failed", "reference", refStr, "version", version, "error", err)
-		h.sendError(event, err.Error())
+		h.sendError(event, userErrorMessage(err))
 		return
 	}
 
@@ -131,11 +148,12 @@ func (h *Handler) handleChapter(event *events.ApplicationCommandInteractionCreat
 	refStr := data.String("reference")
 	version := resolveVersion(data, h.defaultBible)
 
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
 	result, err := h.svc.LookupVerse(ctx, version, refStr)
 	if err != nil {
 		h.logger.Warn("chapter lookup failed", "reference", refStr, "version", version, "error", err)
-		h.sendError(event, err.Error())
+		h.sendError(event, userErrorMessage(err))
 		return
 	}
 
@@ -147,11 +165,12 @@ func (h *Handler) handleSearch(event *events.ApplicationCommandInteractionCreate
 	query := data.String("query")
 	version := resolveVersion(data, h.defaultBible)
 
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
 	results, err := h.svc.Search(ctx, version, query, 10)
 	if err != nil {
 		h.logger.Warn("search failed", "query", query, "version", version, "error", err)
-		h.sendError(event, err.Error())
+		h.sendError(event, userErrorMessage(err))
 		return
 	}
 
@@ -172,11 +191,12 @@ func (h *Handler) handleRandom(event *events.ApplicationCommandInteractionCreate
 	data := event.SlashCommandInteractionData()
 	version := resolveVersion(data, h.defaultBible)
 
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
 	result, err := h.svc.RandomVerse(ctx, version)
 	if err != nil {
 		h.logger.Warn("random verse failed", "version", version, "error", err)
-		h.sendError(event, err.Error())
+		h.sendError(event, userErrorMessage(err))
 		return
 	}
 

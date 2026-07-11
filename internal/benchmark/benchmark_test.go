@@ -111,12 +111,7 @@ func BenchmarkFTSSearch(b *testing.B) {
 	}
 	ftsVerses := make([]repository.FTSVerse, len(verses))
 	for i, v := range verses {
-		ftsVerses[i] = repository.FTSVerse{
-			BookID:  v.BookID,
-			Chapter: v.Chapter,
-			Verse:   v.Verse,
-			Text:    v.Text,
-		}
+		ftsVerses[i] = repository.FTSVerse(v)
 	}
 	if err := botRepo.ReplaceFTSForVersion(ctx, "TB", ftsVerses); err != nil {
 		b.Fatal(err)

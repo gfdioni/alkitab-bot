@@ -140,7 +140,7 @@ CREATE TABLE IF NOT EXISTS fts_fingerprint (
 );
 ```
 
-When a rebuild is needed, `PopulateFTSIndex` follows the original flow:
+When a rebuild is needed, `EnsureFTSIndex` follows the original flow:
 
 1. Delete existing FTS rows for the version (idempotent)
 2. Read all verses via `ListAllVerses()` from the Bible DB

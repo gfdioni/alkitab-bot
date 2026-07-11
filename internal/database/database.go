@@ -45,7 +45,7 @@ func OpenBible(path string) (*sql.DB, *bibledb.Queries, error) {
 // CREATE TABLE/INDEX IF NOT EXISTS. Safe to call every startup: it never
 // drops or alters existing data.
 func OpenBot(ctx context.Context, path string) (*sql.DB, *botdb.Queries, error) {
-	dsn := "file:" + url.PathEscape(path) + "?mode=rwc&_pragma=foreign_keys(1)"
+	dsn := "file:" + url.PathEscape(path) + "?mode=rwc&_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=synchronous(NORMAL)"
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, nil, fmt.Errorf("open bot db %s: %w", path, err)

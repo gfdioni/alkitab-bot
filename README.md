@@ -31,7 +31,7 @@ High-performance Indonesian Bible Discord bot with sub-millisecond verse lookup 
 
 | Layer         | Technology                            |
 |---------------|---------------------------------------|
-| Language      | Go 1.21+                              |
+| Language      | Go 1.26+                              |
 | Discord       | Disgo (github.com/disgoorg/disgo)     |
 | Database      | SQLite via modernc.org/sqlite (pure Go, no CGO) |
 | Full-Text     | FTS5 (SQLite built-in)                |
@@ -42,7 +42,7 @@ High-performance Indonesian Bible Discord bot with sub-millisecond verse lookup 
 
 ### Prerequisites
 
-- Go 1.21+
+- Go 1.26+
 - A Discord bot token (see [Setup](docs/SETUP.md))
 
 ### Setup

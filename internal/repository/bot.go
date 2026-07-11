@@ -252,12 +252,13 @@ func (r *botRepository) ReplaceFTSForVersion(ctx context.Context, bibleVersion s
 	}
 
 	for _, v := range verses {
+		ftsv := FTSVerse(v)
 		if err := txQ.InsertFTSVerse(ctx, botdb.InsertFTSVerseParams{
 			BibleVersion: bibleVersion,
-			BookID:       strconv.FormatInt(v.BookID, 10),
-			Chapter:      strconv.Itoa(v.Chapter),
-			Verse:        strconv.Itoa(v.Verse),
-			Text:         v.Text,
+			BookID:       strconv.FormatInt(ftsv.BookID, 10),
+			Chapter:      strconv.Itoa(ftsv.Chapter),
+			Verse:        strconv.Itoa(ftsv.Verse),
+			Text:         ftsv.Text,
 		}); err != nil {
 			return fmt.Errorf("replace fts %s: insert verse: %w", bibleVersion, err)
 		}
