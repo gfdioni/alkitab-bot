@@ -1,0 +1,25 @@
+version: "2"
+sql:
+  - engine: "sqlite"
+    queries: "internal/database/sql/bible"
+    schema: "sql/bible_schema.sql"
+    gen:
+      go:
+        package: "bibledb"
+        out: "internal/database/bibledb"
+        emit_json_tags: true
+        emit_prepared_queries: false
+        emit_interface: true
+        emit_exact_table_names: false
+
+  - engine: "sqlite"
+    queries: "internal/database/sql/bot"
+    schema: "sql/bot_schema.sql"
+    gen:
+      go:
+        package: "botdb"
+        out: "internal/database/botdb"
+        emit_json_tags: true
+        emit_prepared_queries: false
+        emit_interface: true
+        emit_exact_table_names: false
