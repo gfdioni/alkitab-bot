@@ -18,9 +18,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_book_alias_alias_nocase
 CREATE INDEX IF NOT EXISTS idx_book_alias_book_id ON book_alias (book_id);
 
 CREATE TABLE IF NOT EXISTS guild_setting (
-    guild_id       TEXT PRIMARY KEY,
-    default_bible  TEXT NOT NULL DEFAULT 'TB',
-    updated_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    guild_id            TEXT PRIMARY KEY,
+    default_bible       TEXT NOT NULL DEFAULT 'TB',
+    auto_verse_enabled  INTEGER NOT NULL DEFAULT 1,
+    updated_at          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS search_history (

@@ -1,11 +1,18 @@
 -- name: GetGuildSetting :one
-SELECT guild_id, default_bible, updated_at FROM guild_setting WHERE guild_id = ?;
+SELECT guild_id, default_bible, auto_verse_enabled, updated_at FROM guild_setting WHERE guild_id = ?;
 
 -- name: UpsertGuildSetting :exec
 INSERT INTO guild_setting (guild_id, default_bible, updated_at)
 VALUES (?, ?, CURRENT_TIMESTAMP)
 ON CONFLICT (guild_id) DO UPDATE SET
     default_bible = excluded.default_bible,
+    updated_at = excluded.updated_at;
+
+-- name: UpsertGuildAutoVerse :exec
+INSERT INTO guild_setting (guild_id, auto_verse_enabled, updated_at)
+VALUES (?, ?, CURRENT_TIMESTAMP)
+ON CONFLICT (guild_id) DO UPDATE SET
+    auto_verse_enabled = excluded.auto_verse_enabled,
     updated_at = excluded.updated_at;
 
 -- name: InsertSearchHistory :exec

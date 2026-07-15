@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"strconv"
 
@@ -53,6 +54,15 @@ type BotRepository interface {
 
 	// SetGuildDefaultBible upserts the guild's default Bible version setting.
 	SetGuildDefaultBible(ctx context.Context, guildID, bible string) error
+
+	// GetGuildAutoVerse returns whether automatic verse-reply detection is
+	// enabled for the guild. Returns true (the default) if no setting row
+	// exists yet — sql.ErrNoRows is treated as "not configured, use default"
+	// rather than propagated, since auto-verse defaults to enabled.
+	GetGuildAutoVerse(ctx context.Context, guildID string) (bool, error)
+
+	// SetGuildAutoVerse upserts the guild's auto-verse-reply toggle.
+	SetGuildAutoVerse(ctx context.Context, guildID string, enabled bool) error
 
 	// RecordSearchHistory logs a search query for a guild/user.
 	RecordSearchHistory(ctx context.Context, guildID, userID, query string) error
@@ -158,6 +168,32 @@ func (r *botRepository) SetGuildDefaultBible(ctx context.Context, guildID, bible
 	})
 	if err != nil {
 		return fmt.Errorf("set guild default bible %s: %w", guildID, err)
+	}
+	return nil
+}
+
+func (r *botRepository) GetGuildAutoVerse(ctx context.Context, guildID string) (bool, error) {
+	s, err := r.q.GetGuildSetting(ctx, guildID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return true, nil // no row yet — default is enabled
+		}
+		return false, fmt.Errorf("get guild auto verse %s: %w", guildID, err)
+	}
+	return s.AutoVerseEnabled != 0, nil
+}
+
+func (r *botRepository) SetGuildAutoVerse(ctx context.Context, guildID string, enabled bool) error {
+	var v int64
+	if enabled {
+		v = 1
+	}
+	err := r.q.UpsertGuildAutoVerse(ctx, botdb.UpsertGuildAutoVerseParams{
+		GuildID:          guildID,
+		AutoVerseEnabled: v,
+	})
+	if err != nil {
+		return fmt.Errorf("set guild auto verse %s: %w", guildID, err)
 	}
 	return nil
 }

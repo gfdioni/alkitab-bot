@@ -22,13 +22,18 @@ func (q *Queries) CountBookAliases(ctx context.Context) (int64, error) {
 }
 
 const getGuildSetting = `-- name: GetGuildSetting :one
-SELECT guild_id, default_bible, updated_at FROM guild_setting WHERE guild_id = ?
+SELECT guild_id, default_bible, auto_verse_enabled, updated_at FROM guild_setting WHERE guild_id = ?
 `
 
 func (q *Queries) GetGuildSetting(ctx context.Context, guildID string) (GuildSetting, error) {
 	row := q.db.QueryRowContext(ctx, getGuildSetting, guildID)
 	var i GuildSetting
-	err := row.Scan(&i.GuildID, &i.DefaultBible, &i.UpdatedAt)
+	err := row.Scan(
+		&i.GuildID,
+		&i.DefaultBible,
+		&i.AutoVerseEnabled,
+		&i.UpdatedAt,
+	)
 	return i, err
 }
 
@@ -109,6 +114,24 @@ func (q *Queries) ListBookAliases(ctx context.Context) ([]BookAlias, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const upsertGuildAutoVerse = `-- name: UpsertGuildAutoVerse :exec
+INSERT INTO guild_setting (guild_id, auto_verse_enabled, updated_at)
+VALUES (?, ?, CURRENT_TIMESTAMP)
+ON CONFLICT (guild_id) DO UPDATE SET
+    auto_verse_enabled = excluded.auto_verse_enabled,
+    updated_at = excluded.updated_at
+`
+
+type UpsertGuildAutoVerseParams struct {
+	GuildID          string `json:"guild_id"`
+	AutoVerseEnabled int64  `json:"auto_verse_enabled"`
+}
+
+func (q *Queries) UpsertGuildAutoVerse(ctx context.Context, arg UpsertGuildAutoVerseParams) error {
+	_, err := q.db.ExecContext(ctx, upsertGuildAutoVerse, arg.GuildID, arg.AutoVerseEnabled)
+	return err
 }
 
 const upsertGuildSetting = `-- name: UpsertGuildSetting :exec

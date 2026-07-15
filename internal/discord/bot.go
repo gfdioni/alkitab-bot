@@ -14,6 +14,7 @@ import (
 	"github.com/disgoorg/disgo/bot"
 	"github.com/disgoorg/disgo/gateway"
 	"github.com/gfdioni/alkitab-bot/internal/command"
+	"github.com/gfdioni/alkitab-bot/internal/repository"
 	"github.com/gfdioni/alkitab-bot/internal/service"
 )
 
@@ -26,19 +27,26 @@ type Bot struct {
 }
 
 // NewBot creates a Bot, configures the disgo client, and registers the
-// slash command event handler. It does not connect — call Start for that.
+// slash command event handler and message create listener. It does not
+// connect — call Start for that.
 func NewBot(
 	token string,
 	svc *service.BibleService,
 	provider service.BibleProvider,
+	botRepo repository.BotRepository,
 	defaultBible string,
 	logger *slog.Logger,
 ) (*Bot, error) {
-	handler := command.NewHandler(svc, provider, defaultBible, logger)
+	handler := command.NewHandler(svc, provider, botRepo, defaultBible, logger)
 
 	client, err := disgo.New(token,
-		bot.WithGatewayConfigOpts(gateway.WithIntents(gateway.IntentGuilds)),
+		bot.WithGatewayConfigOpts(gateway.WithIntents(
+			gateway.IntentGuilds,
+			gateway.IntentGuildMessages,
+			gateway.IntentMessageContent,
+		)),
 		bot.WithEventListenerFunc(handler.Handle),
+		bot.WithEventListenerFunc(handler.HandleMessageCreate),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("create disgo client: %w", err)

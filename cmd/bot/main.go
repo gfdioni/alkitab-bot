@@ -129,7 +129,7 @@ func main() {
 	}
 
 	// 11. Create Discord bot.
-	discordBot, err := discord.NewBot(cfg.DiscordToken, bibleService, provider, cfg.DefaultBible, logger)
+	discordBot, err := discord.NewBot(cfg.DiscordToken, bibleService, provider, botRepo, cfg.DefaultBible, logger)
 	if err != nil {
 		logger.Error("failed to create discord bot", "error", err)
 		os.Exit(1)

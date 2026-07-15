@@ -31,6 +31,7 @@ func newBotTestDB(t *testing.T) (*sql.DB, *botdb.Queries) {
 	CREATE TABLE IF NOT EXISTS guild_setting (
 		guild_id TEXT PRIMARY KEY,
 		default_bible TEXT NOT NULL DEFAULT 'TB',
+		auto_verse_enabled INTEGER NOT NULL DEFAULT 1,
 		updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 	);
 	CREATE TABLE IF NOT EXISTS search_history (

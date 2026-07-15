@@ -10,23 +10,31 @@ import (
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/events"
+	"github.com/disgoorg/snowflake/v2"
 	"github.com/gfdioni/alkitab-bot/internal/repository"
 	"github.com/gfdioni/alkitab-bot/internal/service"
 )
+
+// maxAutoVerseMessageLen is the max message length to attempt auto-verse
+// detection. A valid Bible reference is always short; anything beyond this
+// is almost certainly not a standalone reference.
+const maxAutoVerseMessageLen = 100
 
 // Handler routes slash command interactions and builds Discord embeds.
 type Handler struct {
 	svc          *service.BibleService
 	provider     service.BibleProvider
+	botRepo      repository.BotRepository
 	defaultBible string
 	logger       *slog.Logger
 }
 
 // NewHandler creates a Handler with the given dependencies.
-func NewHandler(svc *service.BibleService, provider service.BibleProvider, defaultBible string, logger *slog.Logger) *Handler {
+func NewHandler(svc *service.BibleService, provider service.BibleProvider, botRepo repository.BotRepository, defaultBible string, logger *slog.Logger) *Handler {
 	return &Handler{
 		svc:          svc,
 		provider:     provider,
+		botRepo:      botRepo,
 		defaultBible: defaultBible,
 		logger:       logger,
 	}
@@ -225,6 +233,68 @@ func (h *Handler) handleHelp(event *events.ApplicationCommandInteractionCreate) 
 	if err := event.CreateMessage(discord.MessageCreate{Embeds: []discord.Embed{embed}}); err != nil {
 		h.logger.Error("failed to send help embed", "error", err)
 	}
+}
+
+// HandleMessageCreate listens for regular chat messages and auto-replies with
+// the verse if the entire message is a valid standalone Bible reference and the
+// guild has auto-verse enabled.
+func (h *Handler) HandleMessageCreate(event *events.MessageCreate) {
+	content := strings.TrimSpace(event.Message.Content)
+
+	if !shouldAttemptAutoVerse(content, event.Message.Author.Bot, event.Message.Author.System, event.Message.WebhookID, event.GuildID) {
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	enabled, err := h.botRepo.GetGuildAutoVerse(ctx, event.GuildID.String())
+	if err != nil {
+		h.logger.Warn("auto-verse: get guild setting failed", "guild_id", event.GuildID.String(), "error", err)
+		return
+	}
+	if !enabled {
+		return
+	}
+
+	result, err := h.svc.LookupVerse(ctx, h.defaultBible, content)
+	if err != nil {
+		// This is the routine "not a reference" path for most chat messages —
+		// do not log, do not reply.
+		return
+	}
+
+	title, desc, footer := verseContent(result)
+	embed := discord.NewEmbed().
+		WithTitle(title).
+		WithDescription(desc).
+		WithColor(0x5865F2).
+		WithFooterText(footer)
+
+	if _, err := event.Client().Rest.CreateMessage(event.ChannelID, discord.MessageCreate{
+		Embeds:          []discord.Embed{embed},
+		AllowedMentions: &discord.AllowedMentions{Parse: []discord.AllowedMentionType{}, RepliedUser: false},
+	}); err != nil {
+		h.logger.Error("failed to send auto-verse embed", "error", err)
+	}
+}
+
+// shouldAttemptAutoVerse checks the guard conditions for auto-verse detection.
+// Extracted as a pure function for testability.
+func shouldAttemptAutoVerse(content string, isBot, isSystem bool, webhookID *snowflake.ID, guildID *snowflake.ID) bool {
+	if isBot || isSystem {
+		return false
+	}
+	if webhookID != nil {
+		return false
+	}
+	if guildID == nil {
+		return false
+	}
+	if content == "" || len(content) > maxAutoVerseMessageLen {
+		return false
+	}
+	return true
 }
 
 // ---------------------------------------------------------------------------

@@ -29,6 +29,7 @@ type Querier interface {
 	// Stores or replaces the fingerprint after an FTS rebuild completes.
 	// Primary key on bible_version ensures one fingerprint per version.
 	UpsertFTSFingerprint(ctx context.Context, arg UpsertFTSFingerprintParams) error
+	UpsertGuildAutoVerse(ctx context.Context, arg UpsertGuildAutoVerseParams) error
 	UpsertGuildSetting(ctx context.Context, arg UpsertGuildSettingParams) error
 }
 

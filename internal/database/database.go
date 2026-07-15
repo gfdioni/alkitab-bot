@@ -58,5 +58,12 @@ func OpenBot(ctx context.Context, path string) (*sql.DB, *botdb.Queries, error) 
 		db.Close()
 		return nil, nil, fmt.Errorf("apply bot schema: %w", err)
 	}
+	// ponytail: no migration framework exists yet; CREATE TABLE IF NOT EXISTS
+	// above only helps fresh DBs. For a bot.sqlite created before this column
+	// existed, add it here. SQLite has no "ADD COLUMN IF NOT EXISTS", so the
+	// error (always "duplicate column name" on every run after the first) is
+	// intentionally ignored. Revisit with a real migration tool if more
+	// columns like this pile up.
+	_, _ = db.ExecContext(ctx, "ALTER TABLE guild_setting ADD COLUMN auto_verse_enabled INTEGER NOT NULL DEFAULT 1")
 	return db, botdb.New(db), nil
 }

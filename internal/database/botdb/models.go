@@ -24,9 +24,10 @@ type FtsFingerprint struct {
 }
 
 type GuildSetting struct {
-	GuildID      string    `json:"guild_id"`
-	DefaultBible string    `json:"default_bible"`
-	UpdatedAt    time.Time `json:"updated_at"`
+	GuildID          string    `json:"guild_id"`
+	DefaultBible     string    `json:"default_bible"`
+	AutoVerseEnabled int64     `json:"auto_verse_enabled"`
+	UpdatedAt        time.Time `json:"updated_at"`
 }
 
 type SearchHistory struct {
